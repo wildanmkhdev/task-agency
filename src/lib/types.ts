@@ -70,6 +70,11 @@ export interface Pesanan {
   status_bayar: StatusBayar;
   selesai_at: string | null;
   tanggal: string;
+  /**
+   * Posisi tampil di dalam tanggalnya (urutan input). Sumber urutan tunggal —
+   * lihat src/lib/urutan.ts. Diisi sequence DB saat INSERT.
+   */
+  nomor_urut: number;
   /** Waktu input (UTC dari DB) — untuk label relatif seperti "baru saja". */
   created_at: string;
   dibuat_oleh: string;

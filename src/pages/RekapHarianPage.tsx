@@ -26,6 +26,7 @@ import {
 } from "../lib/periode";
 import { PeriodeTabs } from "../components/PeriodeTabs";
 import { Card, EmptyState, Spinner } from "../components/ui";
+import { urutkanTransaksi } from "../lib/urutan";
 
 const PESANAN_SELECT =
   "id, kode, harga, status, status_bayar, tanggal, dibuat_oleh, penjoki:penjoki(nama), jenis_tugas:jenis_tugas(nama)";
@@ -76,12 +77,13 @@ export function RekapHarianPage() {
   const { data: rowsPeriode, isLoading } = useQuery({
     queryKey: ["rekap", rentang.mulaiIso, rentang.selesaiIso],
     queryFn: async (): Promise<Pesanan[]> => {
-      const { data, error } = await supabase
+      const q = supabase
         .from("pesanan")
         .select(PESANAN_SELECT)
         .gte("tanggal", rentang.mulaiIso)
-        .lte("tanggal", rentang.selesaiIso)
-        .order("tanggal", { ascending: true });
+        .lte("tanggal", rentang.selesaiIso);
+      // Urutan tunggal aplikasi — lihat src/lib/urutan.ts.
+      const { data, error } = await urutkanTransaksi(q);
       if (error) throw error;
       return (data ?? []) as unknown as Pesanan[];
     },

@@ -69,6 +69,10 @@ async function main(): Promise<void> {
     if (!tabel.includes(nama)) continue;
     const rows = (isi.tables[nama] ?? []).map((r) => {
       const salin = { ...r };
+      // `nomor_urut` diisi sequence DB. Backfill lama tidak boleh ikut
+      // di-insert (bisa bentrok UNIQUE dan membuat sequence melompat);
+      // urutan input dipulihkan dari urutan baris file backup.
+      delete salin.nomor_urut;
       for (const kolom of TANGGAL[nama] ?? []) {
         if (salin[kolom] != null) salin[kolom] = new Date(String(salin[kolom]));
       }
@@ -79,6 +83,16 @@ async function main(): Promise<void> {
     const hasil = await model.createMany({ data: rows });
     console.log(`📥 ${nama}: ${hasil.count} baris dipulihkan`);
   }
+
+  // Setelah restore, sequence `nomor_urut` harus lanjut dari nilai terbesar.
+  await prisma.$queryRawUnsafe(
+    `select setval(
+       'public.pesanan_nomor_urut_seq',
+       coalesce((select max(nomor_urut) from public.pesanan), 0) + 1,
+       false
+     )`
+  );
+
   console.log("\n✅ Restore selesai");
 }
 

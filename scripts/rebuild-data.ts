@@ -31,6 +31,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BAGI_HASIL } from "../src/lib/fee";
 import { PENJOKI_DATA } from "../prisma/penjoki-data";
+import { ALIAS_PENJOKI, normNama } from "../prisma/alias-penjoki";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const prisma = new PrismaClient();
@@ -56,30 +57,6 @@ const ACUAN: Record<string, { baris: number; total: number; kode: string }> = {
  * client (R2 Oktober = 1 Okt, R542 = 31 Okt), jadi tidak ada koreksi.
  */
 const KOREKSI_TANGGAL: Record<string, string> = {};
-
-/** Alias per tim (kunci: nama ternormalisasi). Hanya dipakai bila target ada di tim yang sama. */
-const ALIAS: Record<string, string> = {
-  "kholil anwar": "Kholilul Anwar",
-  "kholul anwar": "Kholilul Anwar",
-  "muhammad fawaid": "Kholilul Anwar",
-  "ni putu anik": "Ni Putu Anik Pradnyantri",
-  "ni kadek risma": "Ni Kadek Risma Arisanti",
-  "ni kadek risma arisanti": "Ni Kadek Risma Arisanti",
-  "mita lusri": "Mita Lusari",
-  "muhamad fahmi affani": "Muhammad Fahmi Affani",
-  "muhammad fahmi fanani": "Muhammad Fahmi Affani",
-  "alfi fitria": "Alfi Fitria Salsabila",
-  "anisa asni": "Annisa Asni",
-  "ayu hakikatul": "Ayu Hakikatul Maula",
-  "desy amalia": "Desi Amalia",
-  "lilis anggreini": "Lilis Anggreni",
-};
-
-const norm = (s: unknown) =>
-  String(s ?? "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
 
 const judul = (s: string) =>
   s
@@ -199,10 +176,10 @@ async function main(): Promise<void> {
 
   // --- 2. master tim & admin (tidak dihapus) ---
   const teams = await prisma.team.findMany();
-  const teamMap = new Map(teams.map((t) => [norm(t.nama), t.id]));
+  const teamMap = new Map(teams.map((t) => [normNama(t.nama), t.id]));
   const teamNama = new Map(teams.map((t) => [t.id, t.nama]));
   for (const nama of ["Tim 2", "Tim 3", "Tim 4", "Tim 5"]) {
-    if (!teamMap.has(norm(nama))) throw new Error(`Tim '${nama}' tidak ada di database`);
+    if (!teamMap.has(normNama(nama))) throw new Error(`Tim '${nama}' tidak ada di database`);
   }
 
   const profiles = await prisma.profile.findMany();
@@ -236,12 +213,12 @@ async function main(): Promise<void> {
   /** Index nama global — penjoki boleh mengerjakan pesanan tim lain. */
   const seedByNama = new Map<string, PenjokiBaru[]>();
   for (const p of seed) {
-    const n = norm(p.nama);
+    const n = normNama(p.nama);
     seedByNama.set(n, [...(seedByNama.get(n) ?? []), p]);
   }
 
   const kunciPenjoki = (p: { tim: string; nama: string }) =>
-    `${p.tim}::${norm(p.nama)}`;
+    `${p.tim}::${normNama(p.nama)}`;
 
   /**
    * Urutan pencocokan: tim yang sama → alias (tim sama) → alias unik global
@@ -249,17 +226,17 @@ async function main(): Promise<void> {
    * mengerjakan pesanan tim lain (pola "penjoki lintas tim").
    */
   function resolvePenjoki(tim: string, namaRaw: string): PenjokiBaru | undefined {
-    const n = norm(namaRaw);
+    const n = normNama(namaRaw);
     if (!n) return undefined;
 
-    const diTim = seed.find((p) => p.tim === tim && norm(p.nama) === n);
+    const diTim = seed.find((p) => p.tim === tim && normNama(p.nama) === n);
     if (diTim) return diTim;
 
-    const target = ALIAS[n];
+    const target = ALIAS_PENJOKI[n];
     if (target) {
-      const nTarget = norm(target);
+      const nTarget = normNama(target);
       const scoped = seed.find(
-        (p) => p.tim === tim && norm(p.nama) === nTarget
+        (p) => p.tim === tim && normNama(p.nama) === nTarget
       );
       if (scoped) return scoped;
       const globalAlias = seedByNama.get(nTarget);
@@ -275,7 +252,7 @@ async function main(): Promise<void> {
   const baruByNama = new Map<string, PenjokiBaru>();
 
   function penjokiBaru(tim: string, nama: string, keterangan: string): PenjokiBaru {
-    const n = norm(nama);
+    const n = normNama(nama);
     const ada = baruByNama.get(n);
     if (ada) return ada;
     const p: PenjokiBaru = {
@@ -292,7 +269,7 @@ async function main(): Promise<void> {
   }
 
   const rencana = semua.map((r) => {
-    const teamId = teamMap.get(norm(r.tim))!;
+    const teamId = teamMap.get(normNama(r.tim))!;
     const timEntry = teams.find((t) => t.id === teamId)!;
     const penjoki = !r.penjokiRaw
       ? penjokiBaru(
@@ -342,7 +319,7 @@ async function main(): Promise<void> {
   // --- 5. seed penjoki (44 dari DOCX + yang perlu review) ---
   const idPenjoki = new Map<string, string>();
   for (const p of [...seed, ...baru]) {
-    const teamId = teamMap.get(norm(p.tim));
+    const teamId = teamMap.get(normNama(p.tim));
     if (!teamId) throw new Error(`Tim tidak dikenal untuk penjoki ${p.nama}`);
     const dibuat = await prisma.penjoki.create({
       data: {
@@ -362,7 +339,7 @@ async function main(): Promise<void> {
   // --- 6. customer (1 per tim + penjoki, konvensi import sebelumnya) ---
   const idCustomer = new Map<string, string>();
   for (const r of rencana) {
-    const key = `${r.teamId}::${norm(r.penjoki.nama)}`;
+    const key = `${r.teamId}::${normNama(r.penjoki.nama)}`;
     if (idCustomer.has(key)) continue;
     const c = await prisma.customer.create({
       data: {
@@ -380,7 +357,7 @@ async function main(): Promise<void> {
   const data = rencana.map((r) => {
     const pId = idPenjoki.get(r.kunciPenjoki);
     if (!pId) throw new Error(`Penjoki tidak ditemukan: ${r.penjoki.nama}`);
-    const cId = idCustomer.get(`${r.teamId}::${norm(r.penjoki.nama)}`)!;
+    const cId = idCustomer.get(`${r.teamId}::${normNama(r.penjoki.nama)}`)!;
     const dibuatOleh = adminPerTim.get(r.teamId) ?? ownerId;
     const catatanDasar = `Import Excel ${r.sheet} | baris ${r.baris}`;
     const catatan =

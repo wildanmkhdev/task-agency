@@ -157,6 +157,10 @@ model Pesanan {
   statusBayar StatusBayar @default(BELUM) @map("status_bayar")
   selesaiAt DateTime? @map("selesai_at")
   tanggal  DateTime @default(now())
+  /// Posisi tampil di dalam tanggalnya (urutan input). Diisi sequence saat
+  /// INSERT; satu-satunya penentu urutan setelah `tanggal`. Lihat
+  /// src/lib/urutan.ts dan migrasi 20261115120000_pesanan_nomor_urut.
+  nomorUrut BigInt @unique @default(autoincrement()) @map("nomor_urut")
   /// Admin yang membuat pesanan
   dibuatOleh        String    @map("dibuat_oleh") @db.Uuid
   dibuatOlehProfile Profile  @relation("DibuatOleh", fields: [dibuatOleh], references: [id])
@@ -165,6 +169,7 @@ model Pesanan {
 
   @@index([teamId, tanggal])
   @@index([penjokiId, tanggal])
+  @@index([tanggal, nomorUrut])
   @@index([status])
   @@map("pesanan")
 }

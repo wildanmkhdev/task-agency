@@ -46,8 +46,13 @@ async function main(): Promise<void> {
   const jumlah: Record<string, number> = {};
 
   for (const tabel of TABEL) {
+    // Pesanan diurutkan sesuai posisi tampil agar restore mengembalikan urutan
+    // input yang sama (kolom `nomor_urut` tidak ikut di-insert — lihat
+    // scripts/restore-data.ts).
+    const urutan =
+      tabel === "pesanan" ? " order by tanggal asc, nomor_urut asc" : "";
     const rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(
-      `select * from ${tabel}`
+      `select * from ${tabel}${urutan}`
     );
     isi[tabel] = JSON.parse(JSON.stringify(rows));
     jumlah[tabel] = rows.length;
