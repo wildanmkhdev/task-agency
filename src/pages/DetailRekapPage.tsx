@@ -634,54 +634,74 @@ export function DetailRekapPage() {
       {/* Rincian transaksi — admin sosmed tidak merekap, jadi bagian ini tidak ditampilkan */}
       {!sosmed && (
       <Card className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-          <div className="min-w-0">
-            <h3 className="font-display text-sm font-extrabold text-text-main">
-              Rincian Transaksi
-            </h3>
-            <p className="text-[11px] text-text-muted">
-              {rekap.length} transaksi · {rentang.label}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            {rincian.length > 0 && (
-              <>
-                <Button
-                  variant="ghost"
-                  onClick={exportPDF}
-                  className="shrink-0 px-3 py-1.5 text-xs"
-                >
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                    <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-                  </svg>
-                  PDF
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={exportExcel}
-                  className="shrink-0 px-3 py-1.5 text-xs"
-                >
-                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2}>
-                    <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                    <path d="M14 2v6h6M10 9l5 6M15 9l-5 6" />
-                  </svg>
-                  Excel
-                </Button>
-              </>
-            )}
-            {bolehTambah && (
-              <Button
-                variant="primary"
-                onClick={() => setModalOpen(true)}
-                className="shrink-0 px-3 py-1.5 text-xs"
-              >
-                <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.6}>
-                  <path d="M12 5v14M5 12h14" />
+        <div className="border-b border-line px-4 sm:px-5 py-3.5 sm:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            {/* Sisi Kiri: Judul dan badge jumlah transaksi */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-brand-border/50 bg-brand/10 text-gold">
+                <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                Tambah Transaksi
-              </Button>
-            )}
+              </span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h3 className="font-display text-sm sm:text-base font-extrabold text-text-main tracking-tight">
+                    Rincian Transaksi
+                  </h3>
+                  <span className="inline-flex items-center rounded-full border border-brand-border/50 bg-brand/10 px-2 py-0.5 text-[10px] font-bold text-gold">
+                    {rekap.length} transaksi
+                  </span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-text-muted truncate">
+                  Periode {rentang.label}
+                </p>
+              </div>
+            </div>
+
+            {/* Sisi Kanan: Aksi (PDF, Excel, Tambah Transaksi) rapih & presisi */}
+            <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end flex-wrap pt-0.5 sm:pt-0">
+              {rincian.length > 0 && (
+                <div className="inline-flex items-center rounded-full border border-line bg-surface-2 p-1 gap-1 shadow-xs">
+                  <button
+                    type="button"
+                    onClick={exportPDF}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-text-secondary hover:text-gold hover:bg-surface-3 transition-colors cursor-pointer"
+                    title="Ekspor Laporan ke PDF"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-red-400" fill="none" stroke="currentColor" strokeWidth={2}>
+                      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                      <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+                    </svg>
+                    <span>PDF</span>
+                  </button>
+                  <span className="h-3.5 w-px bg-line/80" />
+                  <button
+                    type="button"
+                    onClick={exportExcel}
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-text-secondary hover:text-emerald-400 hover:bg-surface-3 transition-colors cursor-pointer"
+                    title="Ekspor Laporan ke Excel"
+                  >
+                    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-emerald-400" fill="none" stroke="currentColor" strokeWidth={2}>
+                      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                      <path d="M14 2v6h6M10 9l5 6M15 9l-5 6" />
+                    </svg>
+                    <span>Excel</span>
+                  </button>
+                </div>
+              )}
+              {bolehTambah && (
+                <Button
+                  variant="primary"
+                  onClick={() => setModalOpen(true)}
+                  className="px-3.5 py-1.5 text-xs font-bold shrink-0 shadow-md ml-auto sm:ml-0"
+                >
+                  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2.6}>
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span>Tambah Transaksi</span>
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -695,8 +715,13 @@ export function DetailRekapPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div>
+            <div className="flex items-center justify-between border-b border-line/60 bg-surface-2/40 px-3.5 py-1.5 text-[10px] text-text-muted sm:hidden">
+              <span className="font-semibold text-text-main">Tabel Rincian</span>
+              <span className="text-gold">← Geser untuk kolom lainnya →</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-left text-xs">
               <thead>
                 <tr className="border-b border-line bg-surface-2/70 text-[10px] uppercase tracking-wider text-text-muted">
                   <th className="px-3.5 py-2.5 font-bold w-12 text-center">No</th>
@@ -737,6 +762,7 @@ export function DetailRekapPage() {
                 </tr>
               </tfoot>
             </table>
+            </div>
           </div>
         )}
       </Card>
