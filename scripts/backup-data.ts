@@ -54,7 +54,11 @@ async function main(): Promise<void> {
     const rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(
       `select * from ${tabel}${urutan}`
     );
-    isi[tabel] = JSON.parse(JSON.stringify(rows));
+    // `pesanan.nomor_urut` bertipe BigInt dan tidak bisa diserialisasi JSON
+    // apa adanya; simpan sebagai string agar dump tetap lengkap.
+    isi[tabel] = JSON.parse(
+      JSON.stringify(rows, (_k, v) => (typeof v === "bigint" ? v.toString() : v))
+    );
     jumlah[tabel] = rows.length;
     console.log(`✔ ${tabel}: ${rows.length} baris`);
   }
