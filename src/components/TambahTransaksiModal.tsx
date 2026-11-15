@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import { kodeTransaksi, rupiah, tanggalDb, yyyyMmDd } from "../lib/format";
+import {
+  kodeTransaksi,
+  peringatanTanggal,
+  rupiah,
+  tanggalDb,
+  tanggalKolom,
+} from "../lib/format";
 import { BAGI_HASIL, hitungFee, persen } from "../lib/fee";
 import { invalidateTransaksi } from "../lib/invalidate";
 import type { JenisTugas, Penjoki, Pesanan, Profile } from "../lib/types";
@@ -92,11 +98,17 @@ export function TambahTransaksiModal({
 
   const isOwner = admin.role === "OWNER";
 
+  // Peringatan salah ketik tanggal. Saat mengedit transaksi lama, tanggal asli
+  // yang tidak diubah tidak perlu diperingatkan — hanya perubahan tanggal.
+  const tanggalAsli = pesanan ? tanggalKolom(pesanan.tanggal) : null;
+  const tanggalBerubah = tanggalAsli === null || tanggalAsli !== tanggal;
+  const peringatan = tanggalBerubah ? peringatanTanggal(tanggal) : null;
+
   // Reset/prefill form saat dialog dibuka
   useEffect(() => {
     if (open) {
       setTanggal(
-        pesanan ? yyyyMmDd(new Date(pesanan.tanggal)) : tanggalAcuan
+        pesanan ? tanggalKolom(pesanan.tanggal) : tanggalAcuan
       );
       setPenjokiId(pesanan?.penjoki_id ?? "");
       setJenisId(pesanan?.jenis_tugas_id ?? "");
@@ -292,6 +304,8 @@ export function TambahTransaksiModal({
           onSubmit={(e) => {
             e.preventDefault();
             setError(null);
+            if (peringatan && !window.confirm(`${peringatan}\n\nTetap simpan?`))
+              return;
             simpan.mutate();
           }}
           className="space-y-3.5"
@@ -304,6 +318,11 @@ export function TambahTransaksiModal({
               className={`${inputCls} [color-scheme:dark]`}
               required
             />
+            {peringatan && (
+              <p className="mt-1.5 text-xs font-semibold text-amber-300">
+                ⚠ {peringatan}
+              </p>
+            )}
           </Field>
 
           <Field label="Penjoki">

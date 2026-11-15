@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
-import { rupiah, tanggalPendek, yyyyMmDd } from "../lib/format";
+import { ZONA_ID, rupiah, tanggalIndonesia, tanggalPendek } from "../lib/format";
 import { masukRekap, type Pesanan, type Profile } from "../lib/types";
 import { alokasiFee, BAGI_HASIL, feeSosmedAkumulasi, persen } from "../lib/fee";
 import { urutkanTransaksi } from "../lib/urutan";
@@ -106,7 +106,7 @@ export function DetailRekapPage() {
   const [params, setParams] = useSearchParams();
   const { profile } = useAuth();
 
-  const tanggal = params.get("tanggal") ?? yyyyMmDd(new Date());
+  const tanggal = params.get("tanggal") ?? tanggalIndonesia();
   const periode = (params.get("periode") as Periode | null) ?? "harian";
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -234,11 +234,13 @@ export function DetailRekapPage() {
     const namaTeam = admin?.team?.nama || "";
     const sekarang = new Date();
     const tanggalCetak = new Intl.DateTimeFormat("id-ID", {
+      timeZone: ZONA_ID,
       day: "2-digit",
       month: "long",
       year: "numeric",
     }).format(sekarang);
     const jamCetak = new Intl.DateTimeFormat("id-ID", {
+      timeZone: ZONA_ID,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -355,11 +357,13 @@ export function DetailRekapPage() {
     const namaTeam = admin?.team?.nama || "";
     const sekarang = new Date();
     const tanggalCetak = new Intl.DateTimeFormat("id-ID", {
+      timeZone: ZONA_ID,
       day: "2-digit",
       month: "long",
       year: "numeric",
     }).format(sekarang);
     const jamCetak = new Intl.DateTimeFormat("id-ID", {
+      timeZone: ZONA_ID,
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit",
@@ -540,7 +544,7 @@ export function DetailRekapPage() {
           <input
             type="date"
             value={tanggal}
-            onChange={(e) => ubahTanggal(e.target.value || yyyyMmDd(new Date()))}
+            onChange={(e) => ubahTanggal(e.target.value || tanggalIndonesia())}
             className="absolute inset-0 cursor-pointer opacity-0"
             aria-label="Pilih tanggal acuan"
           />

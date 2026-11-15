@@ -4,7 +4,7 @@ import { clientSementara, supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import { Card, Spinner } from "../components/ui";
 import { PeriodeTabs } from "../components/PeriodeTabs";
-import { rupiah, yyyyMmDd } from "../lib/format";
+import { rupiah, tanggalIndonesia } from "../lib/format";
 import { masukRekap, type Pesanan, type Profile } from "../lib/types";
 import { BAGI_HASIL, alokasiFee, persen } from "../lib/fee";
 import { jenisAdmin, nomorTim } from "../lib/admin";
@@ -73,7 +73,7 @@ function Kotak({
  */
 function RingkasanOwner() {
   const [periode, setPeriode] = useState<Periode>("harian");
-  const [tanggal, setTanggal] = useState(yyyyMmDd(new Date()));
+  const [tanggal, setTanggal] = useState(tanggalIndonesia());
   const rentang = rentangPeriode(periode, tanggal);
 
   const { data: rows, isLoading } = useQuery({
@@ -174,7 +174,7 @@ function RingkasanOwner() {
           <input
             type="date"
             value={tanggal}
-            onChange={(e) => setTanggal(e.target.value || yyyyMmDd(new Date()))}
+            onChange={(e) => setTanggal(e.target.value || tanggalIndonesia())}
             className="absolute inset-0 cursor-pointer opacity-0"
             aria-label="Pilih tanggal acuan"
           />

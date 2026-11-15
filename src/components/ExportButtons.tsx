@@ -4,6 +4,7 @@ import autoTable from "jspdf-autotable";
 import ExcelJS from "exceljs";
 import { Button } from "./ui";
 import { DocumentArrowDownIcon } from "./icons";
+import { ZONA_ID } from "../lib/format";
 
 export interface ExportColumn {
   key: string;
@@ -58,6 +59,7 @@ export function ExportButtons({ title, filename, columns, rows, className = "" }
       doc.setFont("helvetica", "normal");
       doc.text(
         `Dicetak: ${new Date().toLocaleDateString("id-ID", {
+          timeZone: ZONA_ID,
           day: "2-digit",
           month: "long",
           year: "numeric",
@@ -98,7 +100,7 @@ export function ExportButtons({ title, filename, columns, rows, className = "" }
       ws.getRow(1).height = 26;
 
       ws.addRow([
-        `Dicetak ${new Date().toLocaleDateString("id-ID")} · ${rows.length} baris`,
+        `Dicetak ${new Date().toLocaleDateString("id-ID", { timeZone: ZONA_ID })} · ${rows.length} baris`,
       ]);
       ws.mergeCells(2, 1, 2, columns.length);
       ws.getRow(2).font = { italic: true, size: 9, color: { argb: "FF64748B" } };

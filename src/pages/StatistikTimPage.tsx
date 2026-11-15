@@ -13,7 +13,7 @@ import {
 } from "chart.js";
 import { supabase } from "../lib/supabase";
 import { useScope } from "../hooks/useScope";
-import { rupiah, yyyyMmDd } from "../lib/format";
+import { rupiah, tanggalIndonesia } from "../lib/format";
 import { geserPeriode, rentangPeriode } from "../lib/periode";
 import { statistikBarLabels } from "../lib/statistik-chart";
 import type { Penjoki } from "../lib/types";
@@ -93,7 +93,7 @@ function DeltaPoin({ value }: { value: number | null }) {
 export function StatistikTimPage() {
   const { teams } = useScope();
   const [metrik, setMetrik] = useState<Metrik>("transaksi");
-  const [bulan, setBulan] = useState(yyyyMmDd(new Date()));
+  const [bulan, setBulan] = useState(tanggalIndonesia());
 
   const rentang = rentangPeriode("bulanan", bulan);
 

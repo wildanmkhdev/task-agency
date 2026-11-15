@@ -1,8 +1,15 @@
-import { tanggalPanjang, yyyyMmDd } from "./format";
+import { tanggalKolom, tanggalPanjang } from "./format";
 
 /**
  * Periode rekap — revisi client 3 Nov 2026:
  * client meminta rekap tersedia dalam **harian, mingguan, dan bulanan**.
+ *
+ * Semua aritmetika tanggal di sini bekerja pada **tanggal kalender**
+ * (`YYYY-MM-DD`) dan batas query dikirim sebagai wall-clock polos
+ * (`2026-11-15T00:00:00`), tanpa konversi zona. Alasannya: kolom
+ * `pesanan.tanggal` adalah TIMESTAMP tanpa zona yang menyimpan tengah malam
+ * apa adanya. Kalau batas dikonversi ke UTC, rentangnya bergeser mengikuti
+ * zona perangkat — di perangkat barat UTC rekap harian bisa kosong.
  */
 export type Periode = "harian" | "mingguan" | "bulanan";
 
@@ -16,9 +23,9 @@ export const DAFTAR_PERIODE: Periode[] = ["harian", "mingguan", "bulanan"];
 
 export interface Rentang {
   periode: Periode;
-  /** ISO awal hari (inklusif) — dipakai query Supabase */
+  /** Batas awal (inklusif), wall-clock `YYYY-MM-DDTHH:mm:ss` tanpa zona. */
   mulaiIso: string;
-  /** ISO akhir hari (inklusif) */
+  /** Batas akhir (inklusif), wall-clock `YYYY-MM-DDTHH:mm:ss.SSS` tanpa zona. */
   selesaiIso: string;
   /** Label siap tampil, mis. "Senin, 3 November 2026" */
   label: string;
@@ -26,83 +33,112 @@ export interface Rentang {
   sebelumnya: { mulaiIso: string; selesaiIso: string; label: string };
 }
 
-const awalHari = (d: Date) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+/** Komponen tanggal kalender dari `YYYY-MM-DD`. */
+function bagian(tanggal: string): { tahun: number; bulan: number; hari: number } {
+  const [tahun, bulan, hari] = tanggalKolom(tanggal).split("-").map(Number);
+  return { tahun, bulan, hari };
+}
 
-const akhirHari = (d: Date) =>
-  new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+/** `YYYY-MM-DD` dari komponen kalender (dinormalisasi lewat UTC, tanpa zona). */
+function kalender(tahun: number, bulan: number, hari: number): string {
+  const d = new Date(Date.UTC(tahun, bulan - 1, hari));
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const h = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${h}`;
+}
 
-const tambahHari = (d: Date, n: number) => {
-  const x = new Date(d);
-  x.setDate(x.getDate() + n);
-  return x;
+/** Geser tanggal kalender sebanyak `n` hari. */
+function tambahHari(tanggal: string, n: number): string {
+  const { tahun, bulan, hari } = bagian(tanggal);
+  return kalender(tahun, bulan, hari + n);
+}
+
+/** 0 = Minggu … 6 = Sabtu (sama seperti `Date.getDay()`). */
+function hariMinggu(tanggal: string): number {
+  const { tahun, bulan, hari } = bagian(tanggal);
+  return new Date(Date.UTC(tahun, bulan - 1, hari)).getUTCDay();
+}
+
+const awalHari = (tanggal: string) => `${tanggal}T00:00:00`;
+const akhirHari = (tanggal: string) => `${tanggal}T23:59:59.999`;
+
+/** Wadah tengah malam UTC agar `Intl` memformat tanggal kalender apa adanya. */
+const wadahUtc = (tanggal: string) => {
+  const { tahun, bulan, hari } = bagian(tanggal);
+  return new Date(Date.UTC(tahun, bulan - 1, hari));
 };
 
-const namaBulan = (d: Date) =>
-  new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(d);
+const namaBulan = (tanggal: string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric",
+  }).format(wadahUtc(tanggal));
 
-const hariBulan = (d: Date) =>
-  new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short" }).format(d);
-
-/** Senin sebagai awal minggu. */
-function awalMinggu(d: Date): Date {
-  const offset = (d.getDay() + 6) % 7; // Senin = 0 … Minggu = 6
-  return tambahHari(awalHari(d), -offset);
-}
+const hariBulan = (tanggal: string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  }).format(wadahUtc(tanggal));
 
 /**
  * Hitung rentang untuk sebuah periode berdasarkan tanggal acuan.
- * Semua batas dihitung pada zona waktu lokal perangkat agar konsisten
- * dengan cara `tanggal` disimpan (tengah malam lokal → ISO).
+ * Batas berupa wall-clock polos — tidak ada konversi zona sama sekali.
  */
 export function rentangPeriode(periode: Periode, tanggal: string): Rentang {
-  const base = new Date(`${tanggal}T00:00:00`);
+  const acuan = tanggalKolom(tanggal);
 
   if (periode === "harian") {
-    const kemarin = tambahHari(base, -1);
+    const kemarin = tambahHari(acuan, -1);
     return {
       periode,
-      mulaiIso: awalHari(base).toISOString(),
-      selesaiIso: akhirHari(base).toISOString(),
-      label: tanggalPanjang(base),
+      mulaiIso: awalHari(acuan),
+      selesaiIso: akhirHari(acuan),
+      label: tanggalPanjang(acuan),
       sebelumnya: {
-        mulaiIso: awalHari(kemarin).toISOString(),
-        selesaiIso: akhirHari(kemarin).toISOString(),
+        mulaiIso: awalHari(kemarin),
+        selesaiIso: akhirHari(kemarin),
         label: tanggalPanjang(kemarin),
       },
     };
   }
 
   if (periode === "mingguan") {
-    const senin = awalMinggu(base);
+    // Senin sebagai awal minggu.
+    const offset = (hariMinggu(acuan) + 6) % 7;
+    const senin = tambahHari(acuan, -offset);
     const minggu = tambahHari(senin, 6);
     const seninLalu = tambahHari(senin, -7);
+    const mingguLalu = tambahHari(seninLalu, 6);
     return {
       periode,
-      mulaiIso: awalHari(senin).toISOString(),
-      selesaiIso: akhirHari(minggu).toISOString(),
-      label: `${hariBulan(senin)} – ${hariBulan(minggu)} ${minggu.getFullYear()}`,
+      mulaiIso: awalHari(senin),
+      selesaiIso: akhirHari(minggu),
+      label: `${hariBulan(senin)} – ${hariBulan(minggu)} ${bagian(minggu).tahun}`,
       sebelumnya: {
-        mulaiIso: awalHari(seninLalu).toISOString(),
-        selesaiIso: akhirHari(tambahHari(seninLalu, 6)).toISOString(),
-        label: `${hariBulan(seninLalu)} – ${hariBulan(tambahHari(seninLalu, 6))} ${seninLalu.getFullYear()}`,
+        mulaiIso: awalHari(seninLalu),
+        selesaiIso: akhirHari(mingguLalu),
+        label: `${hariBulan(seninLalu)} – ${hariBulan(mingguLalu)} ${bagian(mingguLalu).tahun}`,
       },
     };
   }
 
-  const awalBulan = new Date(base.getFullYear(), base.getMonth(), 1);
-  const akhirBulan = new Date(base.getFullYear(), base.getMonth() + 1, 0);
-  const awalBulanLalu = new Date(base.getFullYear(), base.getMonth() - 1, 1);
-  const akhirBulanLalu = new Date(base.getFullYear(), base.getMonth(), 0);
+  const { tahun, bulan } = bagian(acuan);
+  const awalBulan = kalender(tahun, bulan, 1);
+  const akhirBulan = kalender(tahun, bulan + 1, 0);
+  const awalBulanLalu = kalender(tahun, bulan - 1, 1);
+  const akhirBulanLalu = kalender(tahun, bulan, 0);
 
   return {
     periode,
-    mulaiIso: awalHari(awalBulan).toISOString(),
-    selesaiIso: akhirHari(akhirBulan).toISOString(),
+    mulaiIso: awalHari(awalBulan),
+    selesaiIso: akhirHari(akhirBulan),
     label: namaBulan(awalBulan),
     sebelumnya: {
-      mulaiIso: awalHari(awalBulanLalu).toISOString(),
-      selesaiIso: akhirHari(akhirBulanLalu).toISOString(),
+      mulaiIso: awalHari(awalBulanLalu),
+      selesaiIso: akhirHari(akhirBulanLalu),
       label: namaBulan(awalBulanLalu),
     },
   };
@@ -114,10 +150,11 @@ export function geserPeriode(
   tanggal: string,
   arah: 1 | -1
 ): string {
-  const d = new Date(`${tanggal}T00:00:00`);
-  if (periode === "harian") return yyyyMmDd(tambahHari(d, arah));
-  if (periode === "mingguan") return yyyyMmDd(tambahHari(d, 7 * arah));
-  return yyyyMmDd(new Date(d.getFullYear(), d.getMonth() + arah, 1));
+  const acuan = tanggalKolom(tanggal);
+  if (periode === "harian") return tambahHari(acuan, arah);
+  if (periode === "mingguan") return tambahHari(acuan, 7 * arah);
+  const { tahun, bulan } = bagian(acuan);
+  return kalender(tahun, bulan + arah, 1);
 }
 
 /** Kata ganti pembanding, mis. "dari kemarin" / "dari minggu lalu". */

@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { CalendarIcon, ChevronRightIcon } from "../components/icons";
 import { Card } from "../components/ui";
-import { tanggalPanjang } from "../lib/format";
+import { tanggalIndonesia, tanggalPanjang } from "../lib/format";
 
 const HARI = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
 
@@ -17,10 +17,16 @@ function samaHari(a: Date, b: Date): boolean {
   );
 }
 
-/** Senin berikutnya (termasuk hari ini bila Senin). */
-function seninBerikut(n = 4): Date[] {
+/** "Hari ini" menurut kalender Indonesia, sebagai Date tengah malam lokal. */
+function hariIniWib(): Date {
+  const [tahun, bulan, hari] = tanggalIndonesia().split("-").map(Number);
+  return new Date(tahun, bulan - 1, hari);
+}
+
+/** Senin berikutnya (termasuk hari ini bila Senin), dihitung dari `mulai`. */
+function seninBerikut(n = 4, mulai: Date = hariIniWib()): Date[] {
   const hasil: Date[] = [];
-  const d = new Date();
+  const d = new Date(mulai);
   d.setHours(0, 0, 0, 0);
   const selisih = (8 - d.getDay()) % 7;
   d.setDate(d.getDate() + selisih);
@@ -34,9 +40,9 @@ function seninBerikut(n = 4): Date[] {
 
 /** Jadwal Setor Mingguan — kalender bulanan + daftar jadwal mendatang. */
 export function JadwalSetorPage() {
-  const [bulan, setBulan] = useState(() => new Date());
-  const hariIni = useMemo(() => new Date(), []);
-  const mendatang = useMemo(() => seninBerikut(4), []);
+  const hariIni = useMemo(hariIniWib, []);
+  const [bulan, setBulan] = useState<Date>(hariIni);
+  const mendatang = useMemo(() => seninBerikut(4, hariIni), [hariIni]);
 
   const tahun = bulan.getFullYear();
   const bln = bulan.getMonth();

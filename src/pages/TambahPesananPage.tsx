@@ -4,7 +4,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import { useScope } from "../hooks/useScope";
-import { kodeTransaksi, rupiah, tanggalDb, yyyyMmDd } from "../lib/format";
+import {
+  kodeTransaksi,
+  peringatanTanggal,
+  rupiah,
+  tanggalDb,
+  tanggalIndonesia,
+} from "../lib/format";
 import { BAGI_HASIL, hitungFee, persen } from "../lib/fee";
 import { invalidateTransaksi } from "../lib/invalidate";
 import type {
@@ -33,8 +39,11 @@ export function TambahPesananPage() {
   const [teamId, setTeamId] = useState<string>(
     !isOwner ? (profile?.team_id ?? "") : (teams[0]?.id ?? "")
   );
-  /** Tanggal pesanan — default hari ini, boleh dipilih lampau (backfill rekap) */
-  const [tanggal, setTanggal] = useState<string>(yyyyMmDd(new Date()));
+  /**
+   * Tanggal pesanan — default hari ini menurut kalender Indonesia (WIB),
+   * bukan jam perangkat. Boleh dipilih lampau (backfill rekap).
+   */
+  const [tanggal, setTanggal] = useState<string>(tanggalIndonesia());
   /** Status awal — sinkron dengan kategori filter di Daftar Pesanan */
   const [fStatus, setFStatus] = useState<PesananStatus>("MENUNGU");
   const [customerMode, setCustomerMode] = useState<"pilih" | "baru">("pilih");
@@ -163,6 +172,10 @@ export function TambahPesananPage() {
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    // Tanggal jauh di masa depan / lebih dari 7 hari ke belakang hampir selalu
+    // salah ketik. Tidak diblokir (backfill tetap sah), tapi minta konfirmasi.
+    const peringatan = peringatanTanggal(tanggal);
+    if (peringatan && !window.confirm(`${peringatan}\n\nTetap simpan?`)) return;
     simpan.mutate();
   };
 
@@ -218,6 +231,11 @@ export function TambahPesananPage() {
               onChange={(e) => setTanggal(e.target.value)}
               className={`${inputCls} [color-scheme:dark]`}
             />
+            {peringatanTanggal(tanggal) && (
+              <p className="mt-1.5 text-xs font-semibold text-amber-300">
+                ⚠ {peringatanTanggal(tanggal)}
+              </p>
+            )}
           </Field>
 
           {/* Customer */}

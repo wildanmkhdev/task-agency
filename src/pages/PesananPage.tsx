@@ -4,7 +4,13 @@ import { supabase } from "../lib/supabase";
 import { useScope } from "../hooks/useScope";
 import { useAuth } from "../context/AuthContext";
 import { hanyaBaca } from "../lib/admin";
-import { namaCustomerTampil, rupiah, tanggalPendek, yyyyMmDd } from "../lib/format";
+import {
+  namaCustomerTampil,
+  rupiah,
+  tanggalIndonesia,
+  tanggalKolom,
+  tanggalPendek,
+} from "../lib/format";
 import type { Pesanan } from "../lib/types";
 import { BAGI_HASIL, hitungFee, persen } from "../lib/fee";
 import { ExportButtons, type ExportColumn } from "../components/ExportButtons";
@@ -39,7 +45,7 @@ export function PesananPage() {
 
   // Filter periode (Harian/Mingguan/Bulanan) — sama seperti Data Rekap Tim.
   const [periode, setPeriode] = useState<Periode>("bulanan");
-  const [tanggal, setTanggal] = useState(yyyyMmDd(new Date()));
+  const [tanggal, setTanggal] = useState(tanggalIndonesia());
   const tanggalDisentuh = useRef(false);
   const tanggalDefaultDipakai = useRef(false);
   const rentang = rentangPeriode(periode, tanggal);
@@ -52,7 +58,7 @@ export function PesananPage() {
       const { data, error } = await supabase
         .from("pesanan")
         .select("tanggal")
-        .lte("tanggal", new Date().toISOString())
+        .lte("tanggal", `${tanggalIndonesia()}T23:59:59.999`)
         .order("tanggal", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -65,7 +71,7 @@ export function PesananPage() {
   useEffect(() => {
     if (tanggalDisentuh.current || tanggalDefaultDipakai.current || !tanggalTerakhir) return;
     tanggalDefaultDipakai.current = true;
-    setTanggal(yyyyMmDd(new Date(tanggalTerakhir)));
+    setTanggal(tanggalKolom(tanggalTerakhir));
   }, [tanggalTerakhir]);
 
   const pindahPeriode = (arah: 1 | -1) => {
@@ -75,7 +81,7 @@ export function PesananPage() {
 
   const pilihTanggal = (nilai: string) => {
     tanggalDisentuh.current = true;
-    setTanggal(nilai || yyyyMmDd(new Date()));
+    setTanggal(nilai || tanggalIndonesia());
   };
 
   const [editTarget, setEditTarget] = useState<Pesanan | null>(null);

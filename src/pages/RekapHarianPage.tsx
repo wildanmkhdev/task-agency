@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
-import { rupiah, yyyyMmDd } from "../lib/format";
+import { rupiah, tanggalIndonesia } from "../lib/format";
 import {
   BAGI_HASIL,
   alokasiFee,
@@ -69,7 +69,7 @@ export function RekapHarianPage() {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const [periode, setPeriode] = useState<Periode>("harian");
-  const [tanggal, setTanggal] = useState(yyyyMmDd(new Date()));
+  const [tanggal, setTanggal] = useState(tanggalIndonesia());
 
   const rentang = rentangPeriode(periode, tanggal);
   const sosmed = profile ? jenisAdmin(profile) === "sosmed" : false;
@@ -202,7 +202,7 @@ export function RekapHarianPage() {
           <input
             type="date"
             value={tanggal}
-            onChange={(e) => setTanggal(e.target.value || yyyyMmDd(new Date()))}
+            onChange={(e) => setTanggal(e.target.value || tanggalIndonesia())}
             className="absolute inset-0 cursor-pointer opacity-0"
             aria-label="Pilih tanggal acuan"
           />
