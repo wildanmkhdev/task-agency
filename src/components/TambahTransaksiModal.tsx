@@ -8,6 +8,53 @@ import type { JenisTugas, Penjoki, Pesanan, Profile } from "../lib/types";
 import { Button, Field, inputCls } from "./ui";
 
 /**
+ * Ambil id jenis tugas untuk nama bebas ("Lainnya").
+ *
+ * Master `jenis_tugas` dipakai bersama semua tim dan punya unique index
+ * pada `nama`, jadi nama yang sudah ada (beda kapital/spasi pun) harus
+ * dipakai ulang — bukan di-INSERT lagi. Baris nonaktif tetap dipakai
+ * ulang karena FK transaksi tetap valid walau jenisnya tidak muncul
+ * lagi di dropdown.
+ */
+async function idJenisTugas(nama: string): Promise<string> {
+  const bersih = nama.trim();
+
+  const cari = async (): Promise<string | null> => {
+    const { data, error } = await supabase.from("jenis_tugas").select("id, nama");
+    if (error) throw error;
+    const target = bersih.toLowerCase();
+    const ketemu = (data ?? []).find((j) => j.nama.trim().toLowerCase() === target);
+    return ketemu?.id ?? null;
+  };
+
+  const ada = await cari();
+  if (ada) return ada;
+
+  const { data, error } = await supabase
+    .from("jenis_tugas")
+    .insert({ nama: bersih, aktif: true })
+    .select("id")
+    .single();
+
+  if (error) {
+    // 23505 = unique_violation: admin lain menyimpan nama yang sama
+    // lebih dulu → pakai baris yang sudah ada.
+    if (error.code === "23505") {
+      const ulang = await cari();
+      if (ulang) return ulang;
+    }
+    // 42501 = insufficient_privilege (ditolak RLS).
+    if (error.code === "42501")
+      throw new Error(
+        "Tidak punya izin menambah jenis tugas baru. Pilih jenis yang sudah ada, atau minta owner menambahkannya."
+      );
+    throw error;
+  }
+
+  return data.id;
+}
+
+/**
  * Dialog "Tambah / Edit Transaksi" — revisi client 6 Nov 2026:
  * Simplified: input Tanggal, Penjoki (+ asal tim), Jenis Tugas (+ Custom),
  * Nominal, Rating kualitas 1–5 (opsional), dan Catatan bebas.
@@ -122,18 +169,12 @@ export function TambahTransaksiModal({
       if (!teamTransaksi) throw new Error("Pilih penjoki terlebih dahulu.");
       if (!penjokiId) throw new Error("Penjoki wajib dipilih.");
       
-      // Validasi jenis tugas: pilih dari list atau custom
+      // Validasi jenis tugas: pilih dari list atau tulis sendiri ("Lainnya")
       let finalJenisId = jenisId;
       if (jenisId === "custom") {
         if (!jenisCustom.trim()) throw new Error("Jenis tugas custom wajib diisi.");
-        // Buat jenis tugas baru on-the-fly
-        const { data: newJenis, error: jenisErr } = await supabase
-          .from("jenis_tugas")
-          .insert({ nama: jenisCustom.trim(), aktif: true })
-          .select("id")
-          .single();
-        if (jenisErr) throw jenisErr;
-        finalJenisId = newJenis.id;
+        // Pakai yang sudah ada bila namanya sama; buat baru bila belum ada
+        finalJenisId = await idJenisTugas(jenisCustom);
       } else if (!jenisId) {
         throw new Error("Jenis tugas wajib dipilih.");
       }
@@ -203,6 +244,8 @@ export function TambahTransaksiModal({
       // Satu sumber daftar cache — rating penjoki ikut disegarkan supaya
       // angka rate langsung naik/turun setelah transaksi dinilai/diubah.
       invalidateTransaksi(qc);
+      // Jenis tugas hasil "Lainnya" harus langsung muncul di dropdown.
+      qc.invalidateQueries({ queryKey: ["jenis-tugas"] });
       onClose();
     },
     onError: (e) => setError((e as Error).message),
