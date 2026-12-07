@@ -49,7 +49,7 @@ pnpm dev
 | Peran | Email | Catatan |
 |-------|-------|---------|
 | Owner | `owner@jokitugasaja.id` | Lihat semua tim, fee & pengaturan |
-| Admin | `admin.tim1@…` s/d `admin.tim5@…` | Hanya lihat timnya sendiri |
+| Admin | `admin.tim1@…` s/d `admin.tim7@…` | Hanya lihat timnya sendiri |
 
 Password acak ada di `akun_seed.txt` (gitignored). **Ganti setelah login pertama.**
 

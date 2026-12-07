@@ -42,10 +42,10 @@ enum StatusBayar {
   @@map("status_bayar")
 }
 
-/// Tim penjoki — Tim 1..5 (sumber: PDF rekap data penjoki)
+/// Tim penjoki — Tim 1..7 (sumber: PDF rekap data penjoki)
 model Team {
   id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  nama      String    @unique // "Tim 1" .. "Tim 5"
+  nama      String    @unique // "Tim 1" .. "Tim 7", "Sosmed"
   profiles  Profile[]
   customers Customer[]
   penjoki   Penjoki[]

@@ -106,7 +106,7 @@ export function petaAdminPerTim<
   return m;
 }
 
-/** Urutan daftar admin: tim utama → tim 2..5 → admin sosmed (paling bawah). */
+/** Urutan daftar admin: tim utama → tim 2..7 → admin sosmed (paling bawah). */
 export function urutkanAdmin<T extends Pick<Profile, "nama_lengkap" | "team">>(
   list: T[]
 ): T[] {
