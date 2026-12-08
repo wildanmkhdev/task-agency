@@ -11,6 +11,7 @@ import {
 import { rentangPeriode, type Periode } from "../lib/periode";
 import { belumAdaData, formatRate, gayaStatus, ratePenjoki } from "../lib/rate";
 import type { Penjoki, StatusBayar } from "../lib/types";
+import { NavigasiPeriode } from "../components/NavigasiPeriode";
 import { PeriodeTabs } from "../components/PeriodeTabs";
 import { Card, EmptyState, Field, Spinner, inputCls } from "../components/ui";
 import {
@@ -59,6 +60,7 @@ export function PenjokiSayaPage() {
 
   const [tab, setTab] = useState<Tab>("pendapatan");
   const [periode, setPeriode] = useState<Periode>("bulanan");
+  const [tanggal, setTanggal] = useState(tanggalIndonesia());
 
   const { data: penjoki, isLoading: loadingPenjoki } = useQuery({
     queryKey: ["penjoki-saya", penjokiId],
@@ -97,8 +99,8 @@ export function PenjokiSayaPage() {
   });
 
   const rentang = useMemo(
-    () => rentangPeriode(periode, tanggalIndonesia()),
-    [periode]
+    () => rentangPeriode(periode, tanggal),
+    [periode, tanggal]
   );
 
   const daftar = useMemo(() => {
@@ -184,12 +186,14 @@ export function PenjokiSayaPage() {
 
       {tab === "pendapatan" ? (
         <>
-          {/* Pemilih periode — sama seperti halaman admin (harian/mingguan/bulanan). */}
-          <div className="space-y-2">
+          {/* Pemilih periode + navigasi tanggal — sama seperti halaman admin. */}
+          <div className="space-y-3">
             <PeriodeTabs value={periode} onChange={setPeriode} />
-            <p className="text-center text-[11px] font-semibold text-text-muted">
-              {rentang.label}
-            </p>
+            <NavigasiPeriode
+              periode={periode}
+              tanggal={tanggal}
+              onChange={setTanggal}
+            />
           </div>
 
           {/* Ringkasan */}
