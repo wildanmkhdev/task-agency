@@ -53,7 +53,7 @@ pnpm dev
 |-------|-------|---------|
 | Owner | `owner@jokitugasaja.id` | Lihat semua tim, fee & pengaturan |
 | Admin | `admin.tim1@…` s/d `admin.tim7@…` | Hanya lihat timnya sendiri |
-| Penjoki | `<nama>@penjoki.jokitugasaja.id` | Halaman `/saya`: pendapatan, tugas selesai, info akun, logout |
+| Penjoki | `<nama>@penjoki.jokitugasaja.id` | Halaman `/saya`: pendapatan, rating, tugas selesai, info akun, logout |
 
 Password awal owner/admin ada di `akun_seed.txt`, password awal penjoki (seragam) ada di
 `akun_penjoki.txt`. Keduanya gitignored. **Ganti setelah login pertama** — penjoki bisa

@@ -195,7 +195,8 @@ PDF berisi tabel master penjoki dengan kolom: **Nama · Keahlian · Rating (0–
 - Owner bersifat global (tanpa filter team_id) dengan opsi drill-down per tim.
 
 > **D8 (final):** penjoki **memang punya akun login**, tetapi sangat terbatas. Halaman `/saya` hanya memuat
-> pendapatan (tugas `SELESAI` + `LUNAS`), daftar tugas selesainya, informasi akun, dan logout.
+> pendapatan (tugas `SELESAI` + `LUNAS`), rating akumulasinya, daftar tugas selesainya, informasi akun, dan logout,
+> dengan filter periode Harian/Mingguan/Bulanan seperti halaman admin.
 > Pembatasan tidak bergantung pada UI: RLS membuat penjoki hanya bisa membaca profilnya sendiri, baris
 > `penjoki` miliknya, dan `pesanan` miliknya yang berstatus `SELESAI`; semua operasi tulis ditolak.
 > Input transaksi tetap dilakukan Admin CS / Owner.

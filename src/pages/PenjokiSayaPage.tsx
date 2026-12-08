@@ -3,24 +3,25 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import {
-  awalBulanDepan,
-  awalBulanIni,
   rupiah,
+  tanggalIndonesia,
   tanggalKolom,
   tanggalPendek,
 } from "../lib/format";
+import { rentangPeriode, type Periode } from "../lib/periode";
+import { belumAdaData, formatRate, gayaStatus, ratePenjoki } from "../lib/rate";
 import type { Penjoki, StatusBayar } from "../lib/types";
+import { PeriodeTabs } from "../components/PeriodeTabs";
 import { Card, EmptyState, Field, Spinner, inputCls } from "../components/ui";
 import {
   BanknotesIcon,
   CheckCircleIcon,
-  ClockIcon,
   LockClosedIcon,
+  StarIcon,
   UserCircleIcon,
 } from "../components/icons";
 
 type Tab = "pendapatan" | "akun";
-type Periode = "bulan" | "semua";
 
 interface TugasSelesai {
   id: string;
@@ -29,6 +30,7 @@ interface TugasSelesai {
   jumlah_keterangan: string;
   fee_penjoki: number;
   status_bayar: StatusBayar;
+  rating: number | null;
   selesai_at: string | null;
   jenis_tugas: { nama: string } | null;
 }
@@ -56,7 +58,7 @@ export function PenjokiSayaPage() {
   const penjokiId = profile?.penjoki_id ?? null;
 
   const [tab, setTab] = useState<Tab>("pendapatan");
-  const [periode, setPeriode] = useState<Periode>("bulan");
+  const [periode, setPeriode] = useState<Periode>("bulanan");
 
   const { data: penjoki, isLoading: loadingPenjoki } = useQuery({
     queryKey: ["penjoki-saya", penjokiId],
@@ -83,7 +85,7 @@ export function PenjokiSayaPage() {
       const { data, error } = await supabase
         .from("pesanan")
         .select(
-          "id, kode, tanggal, jumlah_keterangan, fee_penjoki, status_bayar, selesai_at, jenis_tugas:jenis_tugas(nama)"
+          "id, kode, tanggal, jumlah_keterangan, fee_penjoki, status_bayar, rating, selesai_at, jenis_tugas:jenis_tugas(nama)"
         )
         .eq("penjoki_id", penjokiId!)
         .eq("status", "SELESAI")
@@ -94,26 +96,45 @@ export function PenjokiSayaPage() {
     },
   });
 
+  const rentang = useMemo(
+    () => rentangPeriode(periode, tanggalIndonesia()),
+    [periode]
+  );
+
   const daftar = useMemo(() => {
-    const rows = tugas ?? [];
-    if (periode === "semua") return rows;
-    const awal = awalBulanIni();
-    const akhir = awalBulanDepan();
-    return rows.filter((r) => {
+    const awal = rentang.mulaiIso.slice(0, 10);
+    const akhir = rentang.selesaiIso.slice(0, 10);
+    return (tugas ?? []).filter((r) => {
       const t = tanggalKolom(r.tanggal);
-      return t >= awal && t < akhir;
+      return t >= awal && t <= akhir;
     });
-  }, [tugas, periode]);
+  }, [tugas, rentang]);
 
   const ringkasan = useMemo(() => {
     let cair = 0;
-    let belumCair = 0;
     for (const r of daftar) {
       if (r.status_bayar === "LUNAS") cair += r.fee_penjoki;
-      else belumCair += r.fee_penjoki;
     }
-    return { cair, belumCair, jumlah: daftar.length };
+    return { cair, jumlah: daftar.length };
   }, [daftar]);
+
+  /**
+   * Rating = akumulasi seluruh tugas selesai yang sudah dinilai, tidak ikut
+   * periode. Bila belum ada penilaian transaksi, pakai rating kualitas
+   * (`rating_skill`) — sama seperti halaman admin, supaya angkanya konsisten.
+   */
+  const rating = useMemo(() => {
+    const nilai = (tugas ?? [])
+      .map((r) => r.rating)
+      .filter(
+        (n): n is number =>
+          n != null && Number.isFinite(n) && n >= 1 && n <= 5
+      );
+    return {
+      angka: ratePenjoki(nilai, penjoki?.rating_skill),
+      kosong: belumAdaData(nilai, penjoki?.rating_skill),
+    };
+  }, [tugas, penjoki?.rating_skill]);
 
   if (!penjokiId) {
     return (
@@ -163,27 +184,12 @@ export function PenjokiSayaPage() {
 
       {tab === "pendapatan" ? (
         <>
-          {/* Pemilih periode */}
-          <div className="flex w-full gap-1 rounded-full border border-line bg-surface-2 p-1">
-            {(
-              [
-                ["bulan", "Bulan ini"],
-                ["semua", "Semua"],
-              ] as const
-            ).map(([v, l]) => (
-              <button
-                key={v}
-                onClick={() => setPeriode(v)}
-                aria-pressed={periode === v}
-                className={`flex-1 rounded-full px-3 py-1.5 text-xs font-bold transition-all ${
-                  periode === v
-                    ? "bg-brand text-[#10231a]"
-                    : "text-text-secondary hover:text-text-main"
-                }`}
-              >
-                {l}
-              </button>
-            ))}
+          {/* Pemilih periode — sama seperti halaman admin (harian/mingguan/bulanan). */}
+          <div className="space-y-2">
+            <PeriodeTabs value={periode} onChange={setPeriode} />
+            <p className="text-center text-[11px] font-semibold text-text-muted">
+              {rentang.label}
+            </p>
           </div>
 
           {/* Ringkasan */}
@@ -215,16 +221,25 @@ export function PenjokiSayaPage() {
             </div>
 
             <div className="card-premium col-span-2 rounded-2xl px-4 py-3.5 sm:col-span-1">
-              <div className="flex items-center gap-2 text-amber-300">
-                <ClockIcon className="h-4 w-4" />
+              <div className="flex items-center gap-2 text-gold">
+                <StarIcon className="h-4 w-4" />
                 <p className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
-                  Belum Cair
+                  Rating Saya
                 </p>
               </div>
-              <p className="mt-1.5 font-display text-lg font-extrabold tabular-nums text-amber-300">
-                {rupiah(ringkasan.belumCair)}
+              <p className="mt-1.5 font-display text-lg font-extrabold tabular-nums text-text-main">
+                {rating.kosong ? "—" : formatRate(rating.angka)}
+                {!rating.kosong && (
+                  <span className="text-[11px] font-bold text-text-muted">
+                    {" / 5"}
+                  </span>
+                )}
               </p>
-              <p className="text-[10px] text-text-muted">Menunggu pembayaran</p>
+              <p className="text-[10px] text-text-muted">
+                {rating.kosong
+                  ? "Belum ada penilaian"
+                  : gayaStatus(rating.angka).label}
+              </p>
             </div>
           </div>
 
@@ -241,11 +256,7 @@ export function PenjokiSayaPage() {
             <Card>
               <EmptyState
                 title="Belum ada tugas selesai"
-                hint={
-                  periode === "bulan"
-                    ? "Belum ada tugas selesai bulan ini. Coba pilih Semua."
-                    : "Tugas yang sudah selesai akan muncul di sini."
-                }
+                hint="Belum ada tugas selesai pada periode ini. Coba pilih Harian, Mingguan, atau Bulanan."
               />
             </Card>
           ) : (
