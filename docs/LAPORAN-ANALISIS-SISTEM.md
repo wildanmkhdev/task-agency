@@ -24,7 +24,7 @@ Bahan yang diterima berupa **4 gambar mockup hasil AI** dan **1 PDF rekap data p
 | D5 | **Rumus fee per transaksi (FINAL)**: **50% Penjoki + 50% Owner** (otomatis dari harga customer) — **fee admin bukan dari split**, dihitung & **diisi manual oleh owner** per transaksi | ✅ Konfirmasi final | 1 Nov 2026 |
 | D6 | Definisi & formula "fisk" + Rate Keaktifan | ⏳ Menunggu client | — |
 | D7 | Data Tim 1 & Tim 2 (dari PDF) | ⏳ Menunggu client | — |
-| D8 | Apakah penjoki punya login sendiri | ⏳ Menunggu client | — |
+| D8 | **Penjoki punya login sendiri** | ✅ **Putuskan**: akun terbatas — hanya pendapatan & tugas `SELESAI` miliknya sendiri, info akun, dan logout. Tanpa menu/data tim lain. Ditegakkan RLS. | 8 Des 2026 |
 | D9 | **Sidebar bisa di-minimize** menjadi icon rail (persist di localStorage) | ✅ Konfirmasi | 1 Nov 2026 |
 
 > **Catatan D5:** Split 50/50 = 100% harga customer → **penjoki + owner**.
@@ -175,12 +175,12 @@ PDF berisi tabel master penjoki dengan kolom: **Nama · Keahlian · Rating (0–
 
 | Fitur | Owner | Admin (per Tim) | Penjoki |
 |-------|:-----:|:---------------:|:-------:|
-| Dashboard ringkasan | ✅ semua 5 tim (bisa drill-down per tim) | ✅ ringkasan **timnya saja** | ❌ (belum ada di mockup) |
+| Dashboard ringkasan | ✅ semua 5 tim (bisa drill-down per tim) | ✅ ringkasan **timnya saja** | ❌ (bukan dashboard, hanya halaman pribadi) |
 | Input pesanan | ✅ | ✅ (timnya saja) | ❌ |
-| Rekap harian / rincian transaksi | ✅ semua tim | ✅ **hanya timnya sendiri** | ❌ |
+| Rekap harian / rincian transaksi | ✅ semua tim | ✅ **hanya timnya sendiri** | ✅ **hanya tugasnya sendiri yang `SELESAI`** |
 | Lihat data tim lain | ✅ | ❌ **diblokir** | ❌ |
 | Kelola penjoki & tim | ✅ penuh | ❓read-only? (perlu konfirmasi) | ❌ |
-| Laporan rate / statistik | ✅ lintas tim + banding antar tim | ✅ timnya saja | ❓rate diri sendiri? |
+| Laporan rate / statistik | ✅ lintas tim + banding antar tim | ✅ timnya saja | ✅ pendapatan & tugas selesai sendiri (tanpa statistik tim) |
 | Rekomendasi/pindah penjoki antar tim | ✅ | ❌ | ❌ |
 | Fee owner, rekap fee, jadwal setor | ✅ | ❌ | ❌ |
 | Domain Owner (area terkunci) | ✅ | ❌ | ❌ |
@@ -194,7 +194,11 @@ PDF berisi tabel master penjoki dengan kolom: **Nama · Keahlian · Rating (0–
 - URL/IDOR aman: akses `pesanan?id=X` milik tim lain harus mengembalikan **403/404**, bukan hanya disembunyikan.
 - Owner bersifat global (tanpa filter team_id) dengan opsi drill-down per tim.
 
-> **Pertanyaan tersisa:** apakah penjoki juga dapat login? Mockup tidak menampilkan sisi aplikasi penjoki. Jika tidak, semua input dilakukan Admin CS.
+> **D8 (final):** penjoki **memang punya akun login**, tetapi sangat terbatas. Halaman `/saya` hanya memuat
+> pendapatan (tugas `SELESAI` + `LUNAS`), daftar tugas selesainya, informasi akun, dan logout.
+> Pembatasan tidak bergantung pada UI: RLS membuat penjoki hanya bisa membaca profilnya sendiri, baris
+> `penjoki` miliknya, dan `pesanan` miliknya yang berstatus `SELESAI`; semua operasi tulis ditolak.
+> Input transaksi tetap dilakukan Admin CS / Owner.
 
 ---
 
@@ -270,7 +274,7 @@ Owner buka menu Domain Owner → masukkan password owner → akses area khusus
 **Desain & cakupan**
 - [x] ~~Desain mana yang dipakai~~ → **palette landing page `jokitugasaja.my.id`** (light theme, navy `#0e294b` + sky blue `#0284c7`), terdokumentasi di §4b.
 - [x] ~~Satu produk atau dua~~ → **web responsif satu produk** (admin & owner sama, dibedakan role).
-- [ ] Apakah penjoki punya login/sendiri, atau semua dikelola Admin CS?
+- [x] ~~Apakah penjoki punya login/sendiri~~ → **ya, akun terbatas (D8)**: hanya pendapatan & tugas selesai miliknya, tanpa menu lain.
 
 **Bisnis & uang**
 - [ ] Rumus fee yang benar: berapa % owner dan berapa % admin CS? Berlaku per transaksi atau per omzet?

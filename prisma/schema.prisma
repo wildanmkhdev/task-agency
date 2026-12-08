@@ -16,10 +16,13 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-/// Peran pengguna aplikasi (penjoki tidak login — lihat D8)
+/// Peran pengguna aplikasi.
+/// PENJOKI = akun terbatas: hanya melihat pendapatan & tugas selesainya
+/// sendiri, tanpa akses ke data tim/bisnis lainnya (RLS di database).
 enum Role {
   OWNER
   ADMIN
+  PENJOKI
   @@map("role")
 }
 
@@ -62,6 +65,10 @@ model Profile {
   role        Role
   teamId      String?  @map("team_id") @db.Uuid // null untuk Owner
   team        Team?    @relation(fields: [teamId], references: [id])
+  /// Akun penjoki terhubung ke satu baris `penjoki` (null untuk owner/admin).
+  /// Unik: satu data penjoki hanya boleh punya satu akun login.
+  penjokiId   String?  @unique @map("penjoki_id") @db.Uuid
+  penjoki     Penjoki? @relation(fields: [penjokiId], references: [id], onDelete: SetNull)
   namaLengkap String   @map("nama_lengkap")
   noHp        String?  @map("no_hp")
   aktif       Boolean  @default(true)
@@ -100,13 +107,16 @@ model Customer {
   @@map("customers")
 }
 
-/// Penjoki (tidak login) — data dari PDF rekap + input admin/owner
+/// Penjoki — data dari PDF rekap + input admin/owner.
+/// Sejak D8 final, penjoki punya akun login terbatas (role PENJOKI).
 model Penjoki {
   id     String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nama   String
   noHp   String? @map("no_hp")
   teamId String  @map("team_id") @db.Uuid
   team   Team    @relation(fields: [teamId], references: [id])
+  /// Akun login penjoki (opsional — dibuat owner/admin untuk penjoki ini).
+  profile Profile?
   /// Rating kualitas manual skala 1–5 (boleh 0,5). `null` = belum dinilai.
   /// TIDAK dipakai menghitung rate — rate murni dari volume tugas bulan berjalan.
   ratingSkill Float? @map("rating_skill")

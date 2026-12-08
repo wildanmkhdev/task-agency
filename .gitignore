@@ -46,6 +46,7 @@ revisi/
 
 # File akun seed (password)
 akun_seed*
+akun_penjoki*
 .vercel
 .env*
 

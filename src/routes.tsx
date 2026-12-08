@@ -6,6 +6,8 @@ import { AppLayout } from "./components/AppLayout";
 import { Spinner } from "./components/ui";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { PenjokiSayaPage } from "./pages/PenjokiSayaPage";
+import { PenjokiLayout } from "./components/PenjokiLayout";
 import { RekapHarianPage } from "./pages/RekapHarianPage";
 import { DetailRekapPage } from "./pages/DetailRekapPage";
 import { PesananPage } from "./pages/PesananPage";
@@ -21,7 +23,7 @@ import { NotifikasiPage } from "./pages/NotifikasiPage";
 
 /** Guard: wajib login. Scoping owner/admin ditegakkan RLS di database (D1). */
 function RequireAuth() {
-  const { session, loading } = useAuth();
+  const { session, profile, loading } = useAuth();
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg-main">
@@ -30,10 +32,34 @@ function RequireAuth() {
     );
   }
   if (!session) return <Navigate to="/login" replace />;
+  // Akun penjoki tidak boleh masuk ke aplikasi staf.
+  if (profile?.role === "PENJOKI") return <Navigate to="/saya" replace />;
   return (
     <AppLayout>
       <Outlet />
     </AppLayout>
+  );
+}
+
+/**
+ * Guard halaman penjoki: wajib login dan wajib berperan PENJOKI.
+ * Kerangka halaman minimal — tanpa sidebar, menu, atau data tim.
+ */
+function RequirePenjoki() {
+  const { session, profile, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-bg-main">
+        <Spinner label="Memuat sesi…" />
+      </div>
+    );
+  }
+  if (!session) return <Navigate to="/login" replace />;
+  if (profile && profile.role !== "PENJOKI") return <Navigate to="/" replace />;
+  return (
+    <PenjokiLayout>
+      <PenjokiSayaPage />
+    </PenjokiLayout>
   );
 }
 
@@ -49,6 +75,8 @@ function RequireTulis({ children }: { children: ReactNode }) {
 
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
+  // Akun penjoki punya halaman terpisah dengan menu minimal.
+  { path: "/saya", element: <RequirePenjoki /> },
   {
     element: <RequireAuth />,
     children: [

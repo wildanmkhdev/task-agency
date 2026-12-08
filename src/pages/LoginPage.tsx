@@ -9,14 +9,20 @@ const inputLogin =
 
 /** Login — mengikuti mockup: logo, sapaan, kartu emas, input putih, CTA emas. */
 export function LoginPage() {
-  const { session, loading, signIn } = useAuth();
+  const { session, profile, loading, signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [lihat, setLihat] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!loading && session) return <Navigate to="/" replace />;
+  if (!loading && session)
+    return (
+      <Navigate
+        to={profile?.role === "PENJOKI" ? "/saya" : "/"}
+        replace
+      />
+    );
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -55,7 +61,7 @@ export function LoginPage() {
           </p>
 
           <h1 className="mt-5 font-display text-[21px] font-extrabold leading-tight text-text-main">
-            Halo, Owner dan Para Admin Hebat! 👋
+            Halo, Owner, Admin, dan Penjoki Hebat! 👋
           </h1>
           <p className="mt-1.5 text-[13px] text-text-secondary">
             Selamat datang kembali, para pejuang cuan yang luar biasa!
@@ -66,12 +72,12 @@ export function LoginPage() {
         <div className="mt-4 rounded-2xl border border-brand-border/80 bg-navy/40 px-4 py-4">
           <div className="flex items-center justify-center gap-2 text-gold">
             <span className="text-base">👥</span>
-            <p className="font-display text-[13px] font-extrabold">Untuk Para Admin</p>
+            <p className="font-display text-[13px] font-extrabold">Untuk Para Admin &amp; Penjoki</p>
           </div>
           <p className="mt-1.5 text-center text-[12px] leading-relaxed text-text-secondary">
-            Kepada seluruh admin yang berdedikasi, bertanggung jawab, dan
-            profesional, selamat bertugas! Semoga semua urusan lancar dan target
-            tercapai.
+            Kepada seluruh admin dan penjoki yang berdedikasi, bertanggung jawab,
+            dan profesional, selamat bertugas! Semoga semua urusan lancar dan
+            target tercapai.
           </p>
 
           <div className="my-3.5 h-px w-full bg-line/80" />

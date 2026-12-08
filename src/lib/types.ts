@@ -1,6 +1,6 @@
 /** Tipe row database — harus sinkron dengan prisma/schema.prisma (snake_case asli DB) */
 
-export type Role = "OWNER" | "ADMIN";
+export type Role = "OWNER" | "ADMIN" | "PENJOKI";
 export type PesananStatus = "MENUNGU" | "DIKERJAKAN" | "SELESAI" | "BATAL";
 export type StatusBayar = "BELUM" | "CICIL" | "LUNAS";
 
@@ -13,6 +13,8 @@ export interface Profile {
   id: string;
   role: Role;
   team_id: string | null;
+  /** Terisi hanya untuk akun penjoki — menunjuk baris `penjoki` miliknya. */
+  penjoki_id: string | null;
   nama_lengkap: string;
   no_hp: string | null;
   aktif: boolean;

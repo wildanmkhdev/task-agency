@@ -40,6 +40,9 @@ pnpm db:seed
 # 5. Seed akun login → password dicetak + disimpan di akun_seed.txt
 pnpm db:seed:auth
 
+# 5b. Buat akun login terbatas untuk SEMUA penjoki → akun_penjoki.txt
+pnpm db:seed:penjoki-auth
+
 # 6. Jalankan dev server
 pnpm dev
 ```
@@ -50,8 +53,11 @@ pnpm dev
 |-------|-------|---------|
 | Owner | `owner@jokitugasaja.id` | Lihat semua tim, fee & pengaturan |
 | Admin | `admin.tim1@…` s/d `admin.tim7@…` | Hanya lihat timnya sendiri |
+| Penjoki | `<nama>@penjoki.jokitugasaja.id` | Halaman `/saya`: pendapatan, tugas selesai, info akun, logout |
 
-Password acak ada di `akun_seed.txt` (gitignored). **Ganti setelah login pertama.**
+Password awal owner/admin ada di `akun_seed.txt`, password awal penjoki (seragam) ada di
+`akun_penjoki.txt`. Keduanya gitignored. **Ganti setelah login pertama** — penjoki bisa
+mengganti sendiri lewat tab *Informasi Akun*.
 
 ## Struktur
 
@@ -62,21 +68,23 @@ prisma/
   seed.ts              # data dasar + 45 penjoki dari rekap DOCX
 scripts/
   seed-auth.ts         # buat akun OWNER + 5 ADMIN via service role
+  seed-penjoki-auth.ts # buat akun PENJOKI (email otomatis, satu password awal)
   generate-icons.py    # render ulang favicon + ikon PWA dari src/assets/logo-mark.png
 src/
-  components/          # AppLayout (sidebar navy), UI kit, Export PDF/Excel, ikon
+  components/          # AppLayout (sidebar navy), PenjokiLayout, UI kit, Export PDF/Excel, ikon
   context/             # AuthContext (session + profile + role)
   hooks/               # useScope (scoping owner/admin)
   lib/                 # supabase client, tipe DB, format rupiah/tanggal
-  pages/               # Login, Dashboard, Rekap Harian, Pesanan, Tambah, Penjoki
-  routes.tsx           # router + guard autentikasi
+  pages/               # Login, Dashboard, Rekap Harian, Pesanan, Tambah, Penjoki, PenjokiSaya
+  routes.tsx           # router + guard autentikasi (staf vs penjoki)
 ```
 
 ## Keamanan
 
 - **RLS**: setiap tabel di-enable; admin hanya `team_id = miliknya`, owner semua (lihat `prisma/migrations/*/migration.sql`).
-- Anti-escalan: admin **tidak bisa** mengubah `role`/`team_id` miliknya sendiri via API client.
-- `.env` & `akun_seed.txt` tidak di-commit. Jangan pernah menaruh `SERVICE_ROLE_KEY` di Vercel.
+- **Akun penjoki** hanya bisa membaca profilnya, baris `penjoki` miliknya, dan `pesanan` miliknya yang `SELESAI`; semua tulis ditolak RLS — bukan sekadar disembunyikan di UI.
+- Anti-escalan: admin **tidak bisa** mengubah `role`/`team_id` miliknya sendiri via API client; penjoki juga tidak bisa mengubah `penjoki_id`/`role` miliknya.
+- `.env`, `akun_seed.txt`, & `akun_penjoki.txt` tidak di-commit. Jangan pernah menaruh `SERVICE_ROLE_KEY` di Vercel.
 - Nomor HP penjoki/customer hanya tampil di lingkup yang berwenang (RLS).
 
 ## Statistik Tim
@@ -89,7 +97,8 @@ Halaman `/statistik` menampilkan nilai langsung pada batang grafik serta legend 
 pnpm db:migrate      # buat migrasi baru (lihat catatan di bawah)
 pnpm db:deploy       # terapkan migrasi ke Supabase
 pnpm db:seed         # seed data (idempotent)
-pnpm db:seed:auth    # seed akun login
+pnpm db:seed:auth    # seed akun login owner/admin
+pnpm db:seed:penjoki-auth  # buat/sinkronkan akun login semua penjoki
 pnpm db:cek-excel    # cocokkan DB vs file Excel (baris, grand total, subtotal fee)
 pnpm build           # build produksi (tsc + vite)
 ```
@@ -129,4 +138,4 @@ Catatan:
 - **Fase 4** — Formula final Rate Keaktifan, Statistik Tim (chart), Rekomendasi pindah penjoki antar tim
 - **Fase 5** — Notifikasi, dark mode, UAT client
 
-Item yang masih menunggu konfirmasi client: rumus fee %, definisi "fisk", formula rate final, data Tim 1 & 2, login penjoki (D5–D8 di laporan).
+Item yang masih menunggu konfirmasi client: rumus fee %, definisi "fisk", formula rate final, data Tim 1 & 2 (D5–D7 di laporan).

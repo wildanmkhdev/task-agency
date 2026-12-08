@@ -60,15 +60,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfile]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      return error.message === "Invalid login credentials"
-        ? "Email atau password salah."
-        : `Gagal masuk: ${error.message}`;
-    }
-    return null;
-  }, []);
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) {
+        return error.message === "Invalid login credentials"
+          ? "Email atau password salah."
+          : `Gagal masuk: ${error.message}`;
+      }
+      // Muat profil sebelum halaman login redirect, supaya guard sudah tahu
+      // peran (owner/admin/penjoki) dan tidak sempat menampilkan layout salah.
+      if (data.user) await loadProfile(data.user.id);
+      return null;
+    },
+    [loadProfile]
+  );
 
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();

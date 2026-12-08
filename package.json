@@ -13,6 +13,7 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:sync-penjoki": "tsx scripts/sync-penjoki.ts",
     "db:seed:auth": "tsx scripts/seed-auth.ts",
+    "db:seed:penjoki-auth": "tsx scripts/seed-penjoki-auth.ts",
     "db:import-november": "tsx scripts/migrate-november.ts",
     "db:koreksi-tanggal": "tsx scripts/koreksi-tanggal-nyasar.ts",
     "db:cleanup-import": "tsx scripts/cleanup-import-label.ts",
