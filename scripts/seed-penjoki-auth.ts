@@ -1,5 +1,4 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 /** Mini .env loader (tsx tidak auto-load .env) */
@@ -60,29 +59,33 @@ async function semuaUserAuth(): Promise<Map<string, string>> {
   return map;
 }
 
+/**
+ * Password awal penjoki.
+ *
+ * Sengaja SAMA dengan akun staf (lihat `scripts/seed-auth.ts`) supaya owner
+ * hanya perlu mengingat satu password saat membagikan akun. Bisa ditimpa
+ * lewat `PENJOKI_DEFAULT_PASSWORD` bila ingin password berbeda.
+ */
+const PASSWORD_AWAL = "Jokitugas2026";
+
 function passwordAwal(): string {
-  if (process.env.PENJOKI_DEFAULT_PASSWORD) return process.env.PENJOKI_DEFAULT_PASSWORD;
-  // Pakai ulang password dari file kredensial bila script dijalankan lagi,
-  // supaya akun lama dan akun baru tetap memakai password awal yang sama.
-  try {
-    const lama = readFileSync("akun_penjoki.txt", "utf8");
-    const cocok = lama.match(/^Password awal: (.+)$/m);
-    if (cocok?.[1]) return cocok[1].trim();
-  } catch {
-    // file belum ada — buat password baru
-  }
-  return `JkP-${randomBytes(9).toString("base64url")}`;
+  return process.env.PENJOKI_DEFAULT_PASSWORD || PASSWORD_AWAL;
 }
 
 /**
  * Membuat akun login untuk SEMUA penjoki yang ada (idempotent).
  *
  * - Email otomatis: `<nama>@penjoki.jokitugasaja.id`
- * - Satu password awal seragam (bisa diatur lewat PENJOKI_DEFAULT_PASSWORD)
+ * - Satu password awal seragam, sama dengan akun staf (bisa diatur lewat
+ *   PENJOKI_DEFAULT_PASSWORD)
  * - Profil langsung bertipe PENJOKI dan ditautkan ke baris penjoki
  * - Kredensial ditulis ke akun_penjoki.txt (tidak di-commit)
+ *
+ * Jalankan dengan `--reset-password` untuk memaksa password akun yang sudah
+ * ada kembali ke password awal (mis. saat password awal diganti massal).
  */
 async function main() {
+  const resetPassword = process.argv.includes("--reset-password");
   const { data, error } = await admin
     .from("penjoki")
     .select("id, nama, no_hp, team_id, aktif, team:teams(nama)")
@@ -158,7 +161,19 @@ async function main() {
       console.log(`✔ ${email} (${p.nama} · ${p.team?.nama ?? "-"})`);
     } else {
       sudahAda += 1;
-      console.log(`• ${email} sudah ada — profil disinkronkan.`);
+      if (resetPassword) {
+        const { error: pwErr } = await admin.auth.admin.updateUserById(id, {
+          password,
+        });
+        if (pwErr) {
+          console.error(`✖ password ${email}: ${pwErr.message}`);
+          gagal += 1;
+          continue;
+        }
+        console.log(`• ${email} sudah ada — password direset ke password awal.`);
+      } else {
+        console.log(`• ${email} sudah ada — profil disinkronkan.`);
+      }
     }
 
     // Pastikan profil selalu menunjuk ke penjoki yang benar.
@@ -182,7 +197,11 @@ async function main() {
 
     lines.push(
       `${p.nama} | ${p.team?.nama ?? "-"} | ${email} | ${
-        userId ? "sudah ada (password lama dipertahankan)" : "baru dibuat"
+        userId
+          ? resetPassword
+            ? "sudah ada (password direset ke password awal)"
+            : "sudah ada (password lama dipertahankan)"
+          : "baru dibuat"
       }`
     );
   }

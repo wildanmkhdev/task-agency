@@ -55,7 +55,7 @@ pnpm dev
 | Admin | `admin.tim1@…` s/d `admin.tim7@…` | Hanya lihat timnya sendiri |
 | Penjoki | `<nama>@penjoki.jokitugasaja.id` | Halaman `/saya`: pendapatan, rating, tugas selesai, info akun, logout |
 
-Password awal owner/admin ada di `akun_seed.txt`, password awal penjoki (seragam) ada di
+Password awal owner/admin ada di `akun_seed.txt`, password awal penjoki (seragam, **sama dengan akun staf**) ada di
 `akun_penjoki.txt`. Keduanya gitignored. **Ganti setelah login pertama** — penjoki bisa
 mengganti sendiri lewat tab *Informasi Akun*.
 
@@ -99,6 +99,7 @@ pnpm db:deploy       # terapkan migrasi ke Supabase
 pnpm db:seed         # seed data (idempotent)
 pnpm db:seed:auth    # seed akun login owner/admin
 pnpm db:seed:penjoki-auth  # buat/sinkronkan akun login semua penjoki
+pnpm db:seed:penjoki-auth --reset-password  # paksa password awal lagi
 pnpm db:cek-excel    # cocokkan DB vs file Excel (baris, grand total, subtotal fee)
 pnpm build           # build produksi (tsc + vite)
 ```
